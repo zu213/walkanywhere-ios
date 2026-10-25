@@ -128,7 +128,7 @@ struct StepHistoryView: View {
         }
       }
       .navigationDestination(isPresented: $showingSettings) {
-        SettingsView()
+        SettingsView(routeManager: routeManager)
       }
     }
   }

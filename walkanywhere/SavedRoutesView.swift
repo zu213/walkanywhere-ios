@@ -24,6 +24,7 @@ struct SavedRoutesView: View {
             systemImage: "map",
             description: Text("Tap the + button to create your first route.")
           )
+          .listRowSeparator(.hidden)
         } else {
           ForEach(routeManager.savedRoutes) { route in
             HStack(spacing: 12) {
@@ -138,7 +139,6 @@ struct SavedRoutesView: View {
         RouteViewSheet(route: route, routeManager: routeManager, stepMonitor: stepMonitor)
           .presentationDragIndicator(.visible)
       }
-      .listRowSeparator(routeManager.savedRoutes.isEmpty ? .hidden : .automatic)
 
       // Glassy navigation title at the top
       HStack {

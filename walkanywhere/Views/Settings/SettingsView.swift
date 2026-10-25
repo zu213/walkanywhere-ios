@@ -8,11 +8,13 @@
 import SwiftUI
 
 struct SettingsView: View {
+  var routeManager: RouteManager
+  
   var body: some View {
     ZStack(alignment: .top) {
       List {
             Section {
-              SettingsTableItem(buttonTitle: "Delete All Records", buttonIcon: "trash", buttonAction: ButtonAction.deleteAllItems)
+              SettingsTableItem(buttonTitle: "Delete All Records", buttonIcon: "trash", buttonAction: ButtonAction.deleteAllItems, routeManager: routeManager)
             }
             Section {
               SettingsTableItem(buttonTitle: "Buy Me A Coffee", buttonIcon: "cup.and.heat.waves", buttonAction: ButtonAction.url(url: "https://buymeacoffee.com/zachupstone"))
@@ -30,60 +32,61 @@ struct SettingsView: View {
     let colors: [Color] = [.blue, .green, .purple, .orange, .pink, .indigo, .teal, .cyan]
     return colors[index % colors.count]
   }
-}
-
-struct SettingsTableItem: View {
-  let buttonTitle: String
-  let buttonIcon: String
-  let buttonAction: ButtonAction
-  @State private var deleteRecordsRequest = false
   
-  var body: some View {
-    HStack {
-      Button(action: getButtonAction(buttonAction: buttonAction)) {
-        HStack {
-          Label {
-            Text(buttonTitle)
-          } icon: {
-            Image(systemName: buttonIcon)
-              .foregroundStyle(.black)
+  struct SettingsTableItem: View {
+    let buttonTitle: String
+    let buttonIcon: String
+    let buttonAction: ButtonAction
+    var routeManager: RouteManager? = nil
+    @State private var deleteRecordsRequest = false
+    
+    var body: some View {
+      HStack {
+        Button(action: getButtonAction(buttonAction: buttonAction)) {
+          HStack {
+            Label {
+              Text(buttonTitle)
+            } icon: {
+              Image(systemName: buttonIcon)
+                .foregroundStyle(.black)
+            }
           }
         }
+        .buttonStyle(.automatic)
       }
-      .buttonStyle(.automatic)
-    }
-    .padding(.vertical, 10)
-    .alert("Delete All Records", isPresented: $deleteRecordsRequest) {
-      Button(role: .destructive) {
-        let routeManager = RouteManager()
-        routeManager.deleteAllRoutes()
-      } label: {
-          Text("Delete")
-      }
-    }
-  }
-  
-  func getButtonAction(buttonAction: ButtonAction) -> () -> Void {
-    switch buttonAction {
-    case .url(let url):
-      return {
-        if let processedUrl = URL(string: url) {
-          UIApplication.shared.open(processedUrl)
+      .padding(.vertical, 10)
+      .alert("Delete All Records", isPresented: $deleteRecordsRequest) {
+        Button(role: .destructive) {
+          routeManager?.deleteAllRoutes()
+        } label: {
+            Text("Delete")
         }
       }
-    case .deleteAllItems:
-      return {
-        deleteRecordsRequest = true
+    }
+    
+    func getButtonAction(buttonAction: ButtonAction) -> () -> Void {
+      switch buttonAction {
+      case .url(let url):
+        return {
+          if let processedUrl = URL(string: url) {
+            UIApplication.shared.open(processedUrl)
+          }
+        }
+      case .deleteAllItems:
+        return {
+          deleteRecordsRequest = true
+        }
       }
     }
   }
-}
 
-enum ButtonAction {
-  case url(url: String)
-  case deleteAllItems
+  enum ButtonAction {
+    case url(url: String)
+    case deleteAllItems
+  }
 }
 
 #Preview {
-  SettingsView()
+  let routeManager = RouteManager()
+  SettingsView(routeManager: routeManager)
 }

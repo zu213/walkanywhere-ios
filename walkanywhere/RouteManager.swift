@@ -73,6 +73,8 @@ class RouteManager {
     mainRouteId = nil
     saveMainRoute()
     saveRoutes()
+    allRouteProgress.removeAll()
+    saveAllProgress()
   }
 
   func setMainRoute(_ route: SavedRoute, currentSteps: Int) {
