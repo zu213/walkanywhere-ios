@@ -10,111 +10,125 @@ import SwiftUI
 struct StepHistoryView: View {
   var routeManager: RouteManager
   @State private var healthKitManager = HealthKitManager()
+  @State private var showingSettings = false
 
   var body: some View {
-    ZStack(alignment: .top) {
-      List {
-        Section {
-          VStack(alignment: .leading, spacing: 8) {
-            Text("Today's Steps")
-              .font(.headline)
-
-            if healthKitManager.isAuthorized {
-              HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text("\(healthKitManager.stepCount)")
-                  .font(.system(size: 48, weight: .bold, design: .rounded))
-                Text("steps")
-                  .font(.title3)
-                  .foregroundStyle(.secondary)
-              }
-            } else if let error = healthKitManager.authorizationError {
-              Text(error)
-                .foregroundStyle(.red)
-                .font(.caption)
-            } else {
-              Button("Enable Health Access") {
-                Task {
-                  await healthKitManager.requestAuthorization()
+    NavigationStack {
+      ZStack(alignment: .top) {
+        List {
+          Section {
+            VStack(alignment: .leading, spacing: 8) {
+              Text("Today's Steps")
+                .font(.headline)
+              
+              if healthKitManager.isAuthorized {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                  Text("\(healthKitManager.stepCount)")
+                    .font(.system(size: 48, weight: .bold, design: .rounded))
+                  Text("steps")
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
                 }
-              }
-              .buttonStyle(.borderedProminent)
-            }
-          }
-          .padding(.vertical, 8)
-        }
-
-        if healthKitManager.isAuthorized {
-          if healthKitManager.stepHistory.isEmpty {
-            Section("Step History") {
-              Text("No step history available")
-                .foregroundStyle(.secondary)
-                .font(.caption)
-            }
-          } else {
-            Section("Step History") {
-              ForEach(healthKitManager.stepHistory) { stepData in
-                VStack(alignment: .leading, spacing: 8) {
-                  HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                      Text(stepData.formattedDate)
-                        .font(.body)
-                      Text(stepData.dayOfWeek)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Text("\(stepData.stepCount)")
-                      .font(.system(size: 20, weight: .semibold, design: .rounded))
-                      .foregroundStyle(.blue)
+              } else if let error = healthKitManager.authorizationError {
+                Text(error)
+                  .foregroundStyle(.red)
+                  .font(.caption)
+              } else {
+                Button("Enable Health Access") {
+                  Task {
+                    await healthKitManager.requestAuthorization()
                   }
-
-                  // Route contribution pills
-                  let contributions = routeManager.getDailyContributions(for: stepData.date)
-                  if !contributions.isEmpty {
-                    FlowLayout(spacing: 6) {
-                      ForEach(Array(contributions.enumerated()), id: \.offset) { index, contribution in
-                        HStack(spacing: 4) {
-                          Circle()
-                            .fill(colorForRoute(index: index))
-                            .frame(width: 8, height: 8)
-                          Text(contribution.route.name)
-                            .font(.caption2)
-                            .lineLimit(1)
-                          Text("\(contribution.steps)")
-                            .font(.caption2)
-                            .fontWeight(.semibold)
+                }
+                .buttonStyle(.borderedProminent)
+              }
+            }
+            .padding(.vertical, 8)
+          }
+          
+          if healthKitManager.isAuthorized {
+            if healthKitManager.stepHistory.isEmpty {
+              Section("Step History") {
+                Text("No step history available")
+                  .foregroundStyle(.secondary)
+                  .font(.caption)
+              }
+            } else {
+              Section("Step History") {
+                ForEach(healthKitManager.stepHistory) { stepData in
+                  VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                      VStack(alignment: .leading, spacing: 4) {
+                        Text(stepData.formattedDate)
+                          .font(.body)
+                        Text(stepData.dayOfWeek)
+                          .font(.caption)
+                          .foregroundStyle(.secondary)
+                      }
+                      Spacer()
+                      Text("\(stepData.stepCount)")
+                        .font(.system(size: 20, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.blue)
+                    }
+                    
+                    // Route contribution pills
+                    let contributions = routeManager.getDailyContributions(for: stepData.date)
+                    if !contributions.isEmpty {
+                      FlowLayout(spacing: 6) {
+                        ForEach(Array(contributions.enumerated()), id: \.offset) { index, contribution in
+                          HStack(spacing: 4) {
+                            Circle()
+                              .fill(colorForRoute(index: index))
+                              .frame(width: 8, height: 8)
+                            Text(contribution.route.name)
+                              .font(.caption2)
+                              .lineLimit(1)
+                            Text("\(contribution.steps)")
+                              .font(.caption2)
+                              .fontWeight(.semibold)
+                          }
+                          .padding(.horizontal, 8)
+                          .padding(.vertical, 4)
+                          .background(colorForRoute(index: index).opacity(0.15))
+                          .clipShape(RoundedRectangle(cornerRadius: 12))
                         }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(colorForRoute(index: index).opacity(0.15))
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
                       }
                     }
                   }
+                  .padding(.vertical, 4)
                 }
-                .padding(.vertical, 4)
               }
             }
           }
         }
-      }
-      .listStyle(.plain)
-      .contentMargins(.top, 100)
-      .task {
-        await healthKitManager.checkAuthorizationStatus()
-      }
-      .refreshable {
-        await healthKitManager.fetchTodaySteps()
-        await healthKitManager.fetchStepHistory(days: 30)
-      }
-
-      
-      HStack {
-        // Glassy navigation title at the top
-        GlassyNavigationTitle(title: "Step History")
+        .listStyle(.plain)
+        .contentMargins(.top, 100)
+        .task {
+          await healthKitManager.checkAuthorizationStatus()
+        }
+        .refreshable {
+          await healthKitManager.fetchTodaySteps()
+          await healthKitManager.fetchStepHistory(days: 30)
+        }
+        
+        
+        
+        HStack {
+          // Glassy navigation title at the top
+          HStack {
+            GlassyNavigationTitle(title: "Step History")
+            Spacer()
+            GlassyButton(systemImage: "gearshape", action: {
+              showingSettings = true
+            }, size: GlassyNavigationTitle.height)
+          }
           .padding(.top, 28)
+          .padding(.trailing, 20)
           .padding(.leading, 20)
-          .frame(maxWidth: .infinity, alignment: .leading)
+          
+        }
+      }
+      .navigationDestination(isPresented: $showingSettings) {
+        SettingsView()
       }
     }
   }

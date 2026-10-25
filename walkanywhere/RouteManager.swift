@@ -67,6 +67,13 @@ class RouteManager {
     saveRoutes()
     saveAllProgress()
   }
+  
+  func deleteAllRoutes() {
+    savedRoutes.removeAll()
+    mainRouteId = nil
+    saveMainRoute()
+    saveRoutes()
+  }
 
   func setMainRoute(_ route: SavedRoute, currentSteps: Int) {
     // If there's already a main route, pause it first

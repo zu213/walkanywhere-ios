@@ -138,6 +138,7 @@ struct SavedRoutesView: View {
         RouteViewSheet(route: route, routeManager: routeManager, stepMonitor: stepMonitor)
           .presentationDragIndicator(.visible)
       }
+      .listRowSeparator(routeManager.savedRoutes.isEmpty ? .hidden : .automatic)
 
       // Glassy navigation title at the top
       HStack {
