@@ -13,19 +13,22 @@ struct SettingsView: View {
   var body: some View {
     ZStack(alignment: .top) {
       List {
-            Section {
-              SettingsTableItem(buttonTitle: "Delete All Records", buttonIcon: "trash", buttonAction: ButtonAction.deleteAllItems, routeManager: routeManager)
-            }
-            Section {
-              SettingsTableItem(buttonTitle: "Buy Me A Coffee", buttonIcon: "cup.and.heat.waves", buttonAction: ButtonAction.url(url: "https://buymeacoffee.com/zachupstone"))
-            }
-            Section {
-              SettingsTableItem(buttonTitle: "Privacy Policy", buttonIcon: "long.text.page.and.pencil", buttonAction: ButtonAction.url(url: "https://zachupstone.com/#/walkanywhere-app "))
-            }
+        Section {
+          SettingsTableItem(buttonTitle: "Delete All Records", buttonIcon: "trash", buttonAction: ButtonAction.deleteAllItems, routeManager: routeManager)
+        }
+        Section {
+          SettingsTableItem(buttonTitle: "Buy Me A Coffee", buttonIcon: "cup.and.heat.waves", buttonAction: ButtonAction.url(url: "https://buymeacoffee.com/zachupstone"))
+        }
+        Section {
+          SettingsTableItem(buttonTitle: "Privacy Policy", buttonIcon: "long.text.page.and.pencil", buttonAction: ButtonAction.url(url: "https://zachupstone.com/#/walkanywhere-app "))
+        }
+        Section {
+          SettingsTableItem(buttonTitle: "Show Onboarding Screens", buttonIcon: "rectangle.stack", buttonAction: ButtonAction.showOnboarding)
+        }
       }
       .listStyle(.plain)
     }
-    .navigationTitle("Settings") 
+    .navigationTitle("Settings")
   }
 
   private func colorForRoute(index: Int) -> Color {
@@ -39,6 +42,7 @@ struct SettingsView: View {
     let buttonAction: ButtonAction
     var routeManager: RouteManager? = nil
     @State private var deleteRecordsRequest = false
+    @State var showingOnboardingCarousel = false
     
     var body: some View {
       HStack {
@@ -62,6 +66,9 @@ struct SettingsView: View {
             Text("Delete")
         }
       }
+      .sheet(isPresented: $showingOnboardingCarousel) {
+        OnboardingCarouselView()
+      }
     }
     
     func getButtonAction(buttonAction: ButtonAction) -> () -> Void {
@@ -76,6 +83,10 @@ struct SettingsView: View {
         return {
           deleteRecordsRequest = true
         }
+      case .showOnboarding:
+        return {
+          showingOnboardingCarousel = true
+        }
       }
     }
   }
@@ -83,6 +94,7 @@ struct SettingsView: View {
   enum ButtonAction {
     case url(url: String)
     case deleteAllItems
+    case showOnboarding
   }
 }
 

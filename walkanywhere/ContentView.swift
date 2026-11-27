@@ -11,6 +11,7 @@ struct ContentView: View {
   @State private var routeManager = RouteManager()
   @State private var healthKitManager = HealthKitManager()
   @State private var stepMonitor: StepMonitor
+  @State private var showingOnboardingCarousel = false
 
   init() {
     let manager = RouteManager()
@@ -39,6 +40,9 @@ struct ContentView: View {
     }
     .task {
       await stepMonitor.startMonitoring()
+    }
+    .sheet(isPresented: $showingOnboardingCarousel) {
+      OnboardingCarouselView()
     }
   }
 }
