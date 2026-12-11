@@ -209,11 +209,6 @@ struct MapDistanceView: View {
   private func setPoint(coordinate: CLLocationCoordinate2D) {
     if startLocation == nil {
       startLocation = coordinate
-      // Center on the first point
-      position = .region(MKCoordinateRegion(
-        center: coordinate,
-        span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
-      ))
     } else if endLocation == nil {
       endLocation = coordinate
       Task {
@@ -230,62 +225,64 @@ struct MapDistanceView: View {
     
     isCalculatingRoute = true
 
-    let request = MKDirections.Request()
-    request.source = MKMapItem(location: startModern, address: nil)
-    request.destination = MKMapItem(location: endModern, address: nil)
-    request.transportType = .walking
-
-    let directions = MKDirections(request: request)
-
-    do {
-      let response = try await directions.calculate()
-
-      if let route = response.routes.first {
-        await MainActor.run {
-          self.routePolyline = route.polyline
-          self.distance = route.distance
-          self.estimatedTime = route.expectedTravelTime
-
-          // Adjust view to show the entire route
-          let rect = route.polyline.boundingMapRect
-          let baseRegion = MKCoordinateRegion(rect)
-
-          // Account for UI elements: Expanded drawer (~280pt) + extra padding (20pt) + top nav (~100pt)
-          let bottomUIHeight: CGFloat = 300
-          let topUIHeight: CGFloat = 100
-
-          // Estimate screen height (typical iPhone height ~850pt)
-          let estimatedScreenHeight: CGFloat = 850
-          let availableHeight = estimatedScreenHeight - bottomUIHeight - topUIHeight
-
-          // Calculate zoom factor to fit route in visible area
-          let visibleHeightRatio = Double(estimatedScreenHeight / availableHeight)
-
-          // Calculate shift to center route in visible area
-          let netUIOffset = bottomUIHeight - topUIHeight
-          let verticalShiftRatio = Double(netUIOffset / estimatedScreenHeight)
-
-          // Shift center down (subtract from latitude) to move content up on screen
-          let shiftedCenter = CLLocationCoordinate2D(
-            latitude: baseRegion.center.latitude - (baseRegion.span.latitudeDelta * verticalShiftRatio),
-            longitude: baseRegion.center.longitude
-          )
-
-          // Apply zoom with padding
-          let totalZoomFactor = visibleHeightRatio * 1.3
-          let expandedRegion = MKCoordinateRegion(
-            center: shiftedCenter,
-            span: MKCoordinateSpan(
-              latitudeDelta: baseRegion.span.latitudeDelta * totalZoomFactor,
-              longitudeDelta: baseRegion.span.longitudeDelta * totalZoomFactor
-            )
-          )
-
-          position = .region(expandedRegion)
-          isCalculatingRoute = false
-        }
+    var response: MKDirections.Response?
+    // Apple refuses walking directions for long trips; a driving route still follows land instead of crossing water.
+    for transportType: MKDirectionsTransportType in [.walking, .automobile] {
+      let request = MKDirections.Request()
+      request.source = MKMapItem(location: startModern, address: nil)
+      request.destination = MKMapItem(location: endModern, address: nil)
+      request.transportType = transportType
+      if let result = try? await MKDirections(request: request).calculate(), !result.routes.isEmpty {
+        response = result
+        break
       }
-    } catch {
+    }
+
+    if let route = response?.routes.first {
+      await MainActor.run {
+        self.routePolyline = route.polyline
+        self.distance = route.distance
+        self.estimatedTime = route.expectedTravelTime
+
+        // Adjust view to show the entire route
+        let rect = route.polyline.boundingMapRect
+        let baseRegion = MKCoordinateRegion(rect)
+
+        // Account for UI elements: Expanded drawer (~280pt) + extra padding (20pt) + top nav (~100pt)
+        let bottomUIHeight: CGFloat = 300
+        let topUIHeight: CGFloat = 100
+
+        // Estimate screen height (typical iPhone height ~850pt)
+        let estimatedScreenHeight: CGFloat = 850
+        let availableHeight = estimatedScreenHeight - bottomUIHeight - topUIHeight
+
+        // Calculate zoom factor to fit route in visible area
+        let visibleHeightRatio = Double(estimatedScreenHeight / availableHeight)
+
+        // Calculate shift to center route in visible area
+        let netUIOffset = bottomUIHeight - topUIHeight
+        let verticalShiftRatio = Double(netUIOffset / estimatedScreenHeight)
+
+        // Shift center down (subtract from latitude) to move content up on screen
+        let shiftedCenter = CLLocationCoordinate2D(
+          latitude: baseRegion.center.latitude - (baseRegion.span.latitudeDelta * verticalShiftRatio),
+          longitude: baseRegion.center.longitude
+        )
+
+        // Apply zoom with padding
+        let totalZoomFactor = visibleHeightRatio * 1.3
+        let expandedRegion = MKCoordinateRegion(
+          center: shiftedCenter,
+          span: MKCoordinateSpan(
+            latitudeDelta: baseRegion.span.latitudeDelta * totalZoomFactor,
+            longitudeDelta: baseRegion.span.longitudeDelta * totalZoomFactor
+          )
+        )
+
+        position = .region(expandedRegion)
+        isCalculatingRoute = false
+      }
+    } else {
       // If routing fails, try to route from both ends and connect with straight line
       await tryHybridRoute(start: start, end: end)
     }
