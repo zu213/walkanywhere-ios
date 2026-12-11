@@ -20,7 +20,7 @@ struct SettingsView: View {
           SettingsTableItem(buttonTitle: "Buy Me A Coffee", buttonIcon: "cup.and.heat.waves", buttonAction: ButtonAction.url(url: "https://buymeacoffee.com/zachupstone"))
         }
         Section {
-          SettingsTableItem(buttonTitle: "Privacy Policy", buttonIcon: "long.text.page.and.pencil", buttonAction: ButtonAction.url(url: "https://zachupstone.com/#/walkanywhere-app "))
+          SettingsTableItem(buttonTitle: "Privacy Policy", buttonIcon: "long.text.page.and.pencil", buttonAction: ButtonAction.url(url: "https://zachupstone.com/#/walkanywhere-app"))
         }
         Section {
           SettingsTableItem(buttonTitle: "Show Onboarding Screens", buttonIcon: "rectangle.stack", buttonAction: ButtonAction.showOnboarding)
