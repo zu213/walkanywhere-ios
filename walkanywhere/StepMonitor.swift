@@ -26,6 +26,9 @@ class StepMonitor {
     guard !isMonitoring else { return }
     isMonitoring = true
 
+    // Only shows the Health prompt the first time; later calls return immediately.
+    await healthKitManager.requestAuthorization()
+
     // Request notification permission
     await requestNotificationPermission()
 
