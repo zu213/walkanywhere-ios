@@ -11,10 +11,29 @@ struct StepHistoryView: View {
   var routeManager: RouteManager
   @State private var healthKitManager = HealthKitManager()
   @State private var showingSettings = false
+  @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.openURL) private var openURL
+
+  // iOS hides read-permission denial; denied queries just return zeros.
+  private var healthDataUnavailable: Bool {
+    !healthKitManager.stepHistory.isEmpty && healthKitManager.stepHistory.allSatisfy { $0.stepCount == 0 }
+  }
 
   var body: some View {
     NavigationStack {
       ZStack(alignment: .top) {
+        if healthDataUnavailable {
+          ContentUnavailableView {
+            Label("Health Data Off", systemImage: "heart.text.square")
+          } description: {
+            Text("Turn on step access in Settings > Privacy & Security > Health > walkanywhere to start tracking your steps.")
+          } actions: {
+            Button("Open Settings") {
+              openURL(URL(string: UIApplication.openSettingsURLString)!)
+            }
+            .buttonStyle(.borderedProminent)
+          }
+        } else {
         List {
           Section {
             VStack(alignment: .leading, spacing: 8) {
@@ -102,12 +121,10 @@ struct StepHistoryView: View {
         }
         .listStyle(.plain)
         .contentMargins(.top, 100)
-        .task {
-          await healthKitManager.checkAuthorizationStatus()
-        }
         .refreshable {
           await healthKitManager.fetchTodaySteps()
           await healthKitManager.fetchStepHistory(days: 30)
+        }
         }
         
         
@@ -125,6 +142,14 @@ struct StepHistoryView: View {
           .padding(.trailing, 20)
           .padding(.leading, 20)
           
+        }
+      }
+      .task {
+        await healthKitManager.checkAuthorizationStatus()
+      }
+      .onChange(of: scenePhase) { _, phase in
+        if phase == .active {
+          Task { await healthKitManager.checkAuthorizationStatus() }
         }
       }
       .navigationDestination(isPresented: $showingSettings) {

@@ -179,7 +179,7 @@ struct MapDistanceView: View {
                       Text(item.name ?? "Unknown")
                         .font(.body)
                         .foregroundStyle(.primary)
-                      if let address = item.address?.description {
+                      if let address = item.address?.fullAddress {
                         Text(address)
                           .font(.caption)
                           .foregroundStyle(.secondary)
